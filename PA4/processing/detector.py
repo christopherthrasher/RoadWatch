@@ -9,7 +9,7 @@ class PotholeDetector:
         self.model = YOLO(str(weights_path))
         self.conf_thres = conf_thres
 
-    def detect_video(self, video_path: str | Path, sample_fps: float=3.0) -> list[dict]:
+    def detect_video(self, video_path: str | Path, sample_fps: float=3.0, rotate_video: bool=False) -> list[dict]:
         # Run YOLO on a RouteKeep Cam .mp4 and return detections with exact video timestamps
         cap = cv2.VideoCapture(str(video_path))
         if not cap.isOpened():
@@ -28,6 +28,10 @@ class PotholeDetector:
                     break
 
                 if frame_index % frame_interval == 0:
+                    # Correct sideways RouteKeep Cam recordings
+                    if rotate_video:
+                        frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
+
                     timestamp_sec = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
                     results = self.model.predict(frame, conf=self.conf_thres, verbose=False)
 
