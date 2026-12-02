@@ -1,12 +1,10 @@
-
 # RoadWatch Database
 
-This folder contains the PostgreSQL database schema, migration script, and integration tests for the RoadWatch project.
+This folder contains the PostgreSQL database schema and integration tests for the RoadWatch project.
 
 ## Files
 
-- `schema.sql` - Creates the database tables for new installations.
-- `migration_pa5.sql` - Updates an existing PA4 database to the PA5 schema.
+- `schema.sql` - Defines and creates the database tables.
 - `test_database.py` - Contains four integration tests for database functionality.
 
 ## Database Tables
@@ -23,7 +21,7 @@ Stores information about uploaded roadway recordings.
 
 ### detections
 
-Stores potholes identified from recordings.
+Stores pothole detections identified from recordings.
 
 - `id` - Unique detection ID.
 - `latitude`, `longitude` - GPS coordinates.
@@ -33,7 +31,7 @@ Stores potholes identified from recordings.
 - `video_timestamp` - Detection time in seconds from the start of the video.
 - `image_path` - Path to a representative pothole image.
 - `model_version` - Version of the detection model.
-- `gps_accuracy` - GPS accuracy value, when available.
+- `gps_accuracy` - GPS accuracy in meters, when available.
 
 Each recording can have multiple detections. Video files, GPS files, and images are stored outside PostgreSQL, with their paths saved in the database.
 
@@ -47,15 +45,16 @@ Start PostgreSQL:
 docker compose up -d database
 ```
 
-For a new database, Docker automatically runs `schema.sql` during initialization.
+Docker automatically runs `schema.sql` when initializing a new database.
 
-For an existing PA4 database, apply the migration:
+If the database schema has changed and the existing data does not need to be preserved, reset the database:
 
 ```powershell
-Get-Content .\database\migration_pa5.sql -Raw | docker compose exec -T database psql -U roadwatch -d roadwatch -v ON_ERROR_STOP=1
+docker compose down -v
+docker compose up -d database
 ```
 
-The migration preserves existing detection records and can be rerun without duplicating the new columns or constraints.
+Warning: Resetting removes the Docker Compose volumes and permanently deletes existing database data and any other data stored in those volumes.
 
 ## Running Tests
 
@@ -78,5 +77,5 @@ All four tests passed during PA5 database testing.
 
 - The database runs through Docker Compose.
 - PostgreSQL uses port 5433 on the host and port 5432 inside Docker.
-- Existing PA4 detections remain supported because `recording_id` is optional.
-- The backend and processing components will need to use the new fields as PA5 functionality is implemented.
+- Database data persists between container restarts through a Docker volume.
+- The backend and processing components will use the database fields as PA5 functionality is implemented.
