@@ -10,8 +10,10 @@ class PostProcessor:
         self.model_version = model_version
 
     # Use the Haversine formula to calculate the distance in meters between
-    # two GPS coordinates while accounting for the Earth's curvature.
-    # This helps identify possible duplicate pothole detections based on location.
+    # two GPS coordinates, accounting for the curvature of the Earth.
+    # The returned distance is used to determine whether two detections are
+    # close enough to potentially represent the same pothole, helping prevent
+    # duplicate pothole records from being stored in the database.
     def calculate_distance(self, first, second):
         lat1 = math.radians(first["latitude"])
         lat2 = math.radians(second["latitude"])
