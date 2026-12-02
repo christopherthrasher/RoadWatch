@@ -1,4 +1,4 @@
-const backendUrl = (process.env.BACKEND_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
+import { backendUrl } from "@/lib/backend";
 
 function forwardResponse(response: Response) {
   return new Response(response.body, {
