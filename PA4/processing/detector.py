@@ -2,10 +2,10 @@ from pathlib import Path
 import cv2
 from ultralytics import YOLO
 
-DEFAUT_WEIGHTS = Path(__file__).parent / "weights" / "best.pt"
+DEFAULT_WEIGHTS = Path(__file__).parent / "weights" / "best.pt"
 
 class PotholeDetector:
-    def __init__(self, weights_path: str | Path = DEFAUT_WEIGHTS, conf_thres: float=0.4):
+    def __init__(self, weights_path: str | Path = DEFAULT_WEIGHTS, conf_thres: float=0.4):
         self.model = YOLO(str(weights_path))
         self.conf_thres = conf_thres
 
