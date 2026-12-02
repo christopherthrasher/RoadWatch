@@ -7,7 +7,7 @@ import { ChevronDown, LogIn, LogOut, Settings, UserPlus } from "lucide-react";
  * Mock account menu. TODO(auth): replace the fixed user and wire these actions
  * once login/sign-up exist.
  */
-const MOCK_USER = { name: "Jordan Diaz", initials: "JD", email: "jordan@example.com" };
+const MOCK_USER = { name: "BoB Ross", initials: "JD", email: "Bobross@example.com" };
 
 const ITEMS = [
   { label: "Settings", icon: Settings },
