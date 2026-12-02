@@ -82,12 +82,19 @@ class GPSSync:
 
         detection_time = self.start_time + timedelta(seconds=video_timestamp)
 
-        closest_point = min(self.gps_points, key=lambda point: abs((point["timestamp"] - detection_time).total_seconds()))
+        closest_point = None
+        smallest_difference = float("inf")
 
-        time_difference = abs((closest_point["timestamp"] - detection_time).total_seconds())
+        # Find the GPS reading with the smallest time difference
+        for point in self.gps_points:
+            difference = abs((point["timestamp"] - detection_time).total_seconds())
+
+            if difference < smallest_difference:
+                smallest_difference = difference
+                closest_point = point
 
         # Do not assign a location if no nearby GPS reading exists
-        if time_difference > max_time_difference:
+        if smallest_difference > max_time_difference:
             return None
 
         return {
