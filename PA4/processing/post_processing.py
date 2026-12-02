@@ -9,7 +9,9 @@ class PostProcessor:
         self.image_dir = Path(image_dir)
         self.model_version = model_version
 
-    # Calculate the distance between two GPS locations in meters
+    # Use the Haversine formula to calculate the distance in meters between
+    # two GPS coordinates while accounting for the Earth's curvature.
+    # This helps identify possible duplicate pothole detections based on location.
     def calculate_distance(self, first, second):
         lat1 = math.radians(first["latitude"])
         lat2 = math.radians(second["latitude"])
