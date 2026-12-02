@@ -13,26 +13,17 @@ class TestGPSSync(unittest.TestCase):
         self.gps.gps_path = Path("gps_2026-11-24_14-37-16_198.csv")
         self.gps.video_path = Path("video_2026-11-24_14-37-16_198.mov")
 
-        self.gps.start_time = datetime(
-            2026, 11, 24, 22, 37, 16, 198000,
-            tzinfo=timezone.utc
-        )
+        self.gps.start_time = datetime(2026, 11, 24, 22, 37, 16, 198000, tzinfo=timezone.utc)
 
         self.gps.gps_points = [
             {
-                "timestamp": datetime(
-                    2026, 11, 24, 22, 37, 17, 198000,
-                    tzinfo=timezone.utc
-                ),
+                "timestamp": datetime(2026, 11, 24, 22, 37, 17, 198000, tzinfo=timezone.utc),
                 "latitude": 36.1,
                 "longitude": -115.1,
                 "gps_accuracy": 2.0
             },
             {
-                "timestamp": datetime(
-                    2026, 11, 24, 22, 37, 18, 198000,
-                    tzinfo=timezone.utc
-                ),
+                "timestamp": datetime(2026, 11, 24, 22, 37, 18, 198000, tzinfo=timezone.utc),
                 "latitude": 36.2,
                 "longitude": -115.2,
                 "gps_accuracy": 3.0
@@ -45,9 +36,7 @@ class TestGPSSync(unittest.TestCase):
 
     # Verify that valid GPS data is loaded and formatted correctly
     def test_load_valid_gps(self):
-        data = self.csv_header + (
-            "2026-11-24T22:37:17.198Z,36.1,-115.1,2.0\n"
-        )
+        data = self.csv_header + ("2026-11-24T22:37:17.198Z,36.1,-115.1,2.0\n")
 
         with patch.object(Path, "open", mock_open(read_data=data)):
             points = self.gps.load_gps()
@@ -84,9 +73,7 @@ class TestGPSSync(unittest.TestCase):
 
     # Verify that an error is raised when all GPS readings are invalid
     def test_load_invalid_gps(self):
-        data = self.csv_header + (
-            "2026-11-24T22:37:17.198Z,91,-115.1,2.0\n"
-        )
+        data = self.csv_header + ("2026-11-24T22:37:17.198Z,91,-115.1,2.0\n")
 
         with patch.object(Path, "open", mock_open(read_data=data)):
             with self.assertRaises(ValueError):
@@ -102,10 +89,7 @@ class TestGPSSync(unittest.TestCase):
 
     # Verify that the recording start time is correctly converted to UTC
     def test_get_start_time(self):
-        self.assertEqual(
-            self.gps.get_start_time(),
-            self.gps.start_time
-        )
+        self.assertEqual(self.gps.get_start_time(), self.gps.start_time)
 
     # Verify that mismatched video and GPS filenames raise an error
     def test_mismatched_files(self):
@@ -116,26 +100,15 @@ class TestGPSSync(unittest.TestCase):
 
     # Verify that a GPS start delay of exactly 30 seconds is accepted
     def test_start_time_boundary(self):
-        self.gps.gps_points[0]["timestamp"] = (
-            self.gps.start_time + timedelta(seconds=30)
-        )
-        self.gps.gps_points[1]["timestamp"] = (
-            self.gps.start_time + timedelta(seconds=31)
-        )
+        self.gps.gps_points[0]["timestamp"] = (self.gps.start_time + timedelta(seconds=30))
+        self.gps.gps_points[1]["timestamp"] = (self.gps.start_time + timedelta(seconds=31))
 
-        self.assertEqual(
-            self.gps.get_start_time(),
-            self.gps.start_time
-        )
+        self.assertEqual(self.gps.get_start_time(), self.gps.start_time)
 
     # Verify that a GPS start delay exceeding 30 seconds raises an error
     def test_invalid_start_time_delay(self):
-        self.gps.gps_points[0]["timestamp"] = (
-            self.gps.start_time + timedelta(seconds=31)
-        )
-        self.gps.gps_points[1]["timestamp"] = (
-            self.gps.start_time + timedelta(seconds=32)
-        )
+        self.gps.gps_points[0]["timestamp"] = (self.gps.start_time + timedelta(seconds=31))
+        self.gps.gps_points[1]["timestamp"] = (self.gps.start_time + timedelta(seconds=32))
 
         with self.assertRaises(ValueError):
             self.gps.get_start_time()
@@ -150,10 +123,7 @@ class TestGPSSync(unittest.TestCase):
         self.assertEqual(result["longitude"], -115.2)
         self.assertEqual(result["gps_accuracy"], 3.0)
         self.assertEqual(result["video_timestamp"], 1.8)
-        self.assertEqual(
-            result["timestamp"],
-            "2026-11-24T22:37:17.998000+00:00"
-        )
+        self.assertEqual(result["timestamp"], "2026-11-24T22:37:17.998000+00:00")
 
     # Verify that a detection with an exact GPS timestamp match is handled correctly
     def test_match_exact_timestamp(self):
