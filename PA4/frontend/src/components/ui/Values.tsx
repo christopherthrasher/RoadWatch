@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { type DetectionStatus, PLACEHOLDER_TEXT, STATUS_LABEL } from "@/lib/detections";
+import type { AddressState } from "@/hooks/useAddress";
 
 /**
  * Marks a field the API doesn't return yet. Keep using this (not a blank) so missing
@@ -42,4 +43,18 @@ export function ImagePlaceholder({ className = "" }: { className?: string }) {
       <PlaceholderValue text="Image not available yet" />
     </div>
   );
+}
+
+/** Shows one part of a reverse-geocoded address, with loading/failure states. */
+export function AddressText({ lookup, field }: { lookup: AddressState; field: "road" | "formatted" }) {
+  switch (lookup.status) {
+    case "loading":
+      return <span className="animate-pulse text-main-other-text">Looking up…</span>;
+    case "error":
+      return <PlaceholderValue text="Address lookup unavailable" />;
+    case "none":
+      return <PlaceholderValue text="No street address here" />;
+    case "found":
+      return lookup.address[field] ? <>{lookup.address[field]}</> : <PlaceholderValue text="No street address here" />;
+  }
 }

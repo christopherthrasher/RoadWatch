@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
 import { type Detection, formatConfidence, formatDateTime, formatLatLng } from "@/lib/detections";
-import { ImagePlaceholder, StatusBadge, Value } from "@/components/ui/Values";
+import { useAddress } from "@/hooks/useAddress";
+import { AddressText, ImagePlaceholder, StatusBadge, Value } from "@/components/ui/Values";
 
 interface DetectionSummaryProps {
   detection: Detection;
@@ -10,6 +13,11 @@ interface DetectionSummaryProps {
 
 /** Side panel / bottom sheet content for the selected marker. */
 export function DetectionSummary({ detection: d, onClose }: DetectionSummaryProps) {
+  // Coordinates → address. API values win once the backend stores them.
+  const lookup = useAddress(d.latitude, d.longitude);
+  const geocoded = lookup.status === "found" ? lookup.address : null;
+  const locality = d.locality ?? geocoded?.locality ?? null;
+
   const rows: [string, React.ReactNode][] = [
     ["Confidence", <Value key="c" value={formatConfidence(d.confidence)} />],
     ["Status", <StatusBadge key="s" status={d.status} /> /* TODO(api): real review status */],
@@ -18,11 +26,11 @@ export function DetectionSummary({ detection: d, onClose }: DetectionSummaryProp
       "Location",
       <span key="l">
         {formatLatLng(d.latitude, d.longitude)}
-        {/* TODO(api): locality, e.g. "(Reno, NV)" */}
-        {d.locality && <span className="text-main-other-text"> ({d.locality})</span>}
+        {locality && <span className="text-main-other-text"> ({locality})</span>}
       </span>,
     ],
-    ["Road", <Value key="r" value={d.road} /> /* TODO(api) */],
+    ["Road", d.road ? d.road : <AddressText key="r" lookup={lookup} field="road" />],
+    ["Address", <AddressText key="a" lookup={lookup} field="formatted" />],
     ["Issue type", <Value key="i" value={d.issueType} /> /* TODO(api) */],
     ["Source", <Value key="so" value={d.source} /> /* TODO(api) */],
     ["Notes", <Value key="n" value={d.notes} /> /* TODO(api) */],

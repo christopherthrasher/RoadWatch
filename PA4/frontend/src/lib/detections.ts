@@ -59,9 +59,12 @@ export interface Detection {
   // ---------- Placeholders (not provided by the API yet) ----------
   /** TODO(api): review workflow status. Defaults to "pending" until the API returns it. */
   status: DetectionStatus;
-  /** TODO(api): road/street name (or reverse-geocode from lat/lng). */
+  /**
+   * Road/street name. Until the API stores it, the UI reverse-geocodes lat/lng
+   * (see lib/geocode.ts). TODO(api): store at ingestion and return as `road_name`.
+   */
   road: string | null;
-  /** TODO(api): city/region text such as "Reno, NV" (or reverse-geocode from lat/lng). */
+  /** City/region such as "Reno, NV". Reverse-geocoded for now. TODO(api): return as `locality`. */
   locality: string | null;
   /** TODO(api): e.g. "Pothole", "Crack". */
   issueType: string | null;

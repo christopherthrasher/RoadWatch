@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { BackendUnavailableError, getDetection } from "@/lib/backend";
+import { type Address, reverseGeocode, roundCoordinate } from "@/lib/geocode";
 import {
   type Detection,
   detectionLabel,
@@ -54,9 +55,23 @@ async function DetectionDetails({ params }: Pick<PageProps<"/detections/[id]">, 
   if (!detection) notFound();
 
   const d = detection;
+
+  // Coordinates → address (cached server-side). API values win once the backend stores them.
+  let address: Address | null = null;
+  let addressFailed = false;
+  try {
+    address = await reverseGeocode(roundCoordinate(d.latitude), roundCoordinate(d.longitude));
+  } catch (error) {
+    console.error("Reverse geocoding failed:", error);
+    addressFailed = true;
+  }
+  const noAddress = <PlaceholderValue text={addressFailed ? "Address lookup unavailable" : "No street address here"} />;
+
   const rows: [string, React.ReactNode][] = [
     ["Latitude", formatCoordinate(d.latitude)],
     ["Longitude", formatCoordinate(d.longitude)],
+    ["Address", address?.formatted || noAddress],
+    ["Road", d.road ?? (address?.road || noAddress)],
     ["Captured", <Value key="c" value={formatDateTime(d.detectedAt)} />],
     ["Video time", <Value key="v" value={formatVideoTime(d.videoTimestamp)} /> /* TODO(api) */],
     ["Confidence", <Value key="cf" value={formatConfidence(d.confidence)} />],
