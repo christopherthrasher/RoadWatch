@@ -1,4 +1,3 @@
-
 CREATE TABLE IF NOT EXISTS recordings (
     id TEXT PRIMARY KEY,
     video_path TEXT NOT NULL,
@@ -24,6 +23,12 @@ CREATE TABLE IF NOT EXISTS detections (
     model_version TEXT,
     gps_accuracy DOUBLE PRECISION
         CHECK (gps_accuracy >= 0),
+    review_status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (review_status IN ('pending', 'verified', 'rejected')),
+    repair_status TEXT NOT NULL DEFAULT 'open'
+        CHECK (repair_status IN ('open', 'in_progress', 'closed')),
+    notes TEXT,
+    address TEXT,
 
     FOREIGN KEY (recording_id) REFERENCES recordings(id)
 );
