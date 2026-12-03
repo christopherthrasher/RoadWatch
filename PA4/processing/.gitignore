@@ -14,6 +14,10 @@ test_videos/
 extracted_frames*/
 roboflow_batch*/
 
-# Local YOLO oututs
+# Local YOLO outputs
 runs/
 yolo*.pt
+
+# Pipeline test inputs & generated detection snapshots
+data/
+output/
