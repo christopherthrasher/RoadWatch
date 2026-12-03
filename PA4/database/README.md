@@ -1,13 +1,11 @@
-
 # RoadWatch Database
 
-This folder contains the PostgreSQL database schema, migration script, and integration tests for the RoadWatch project.
+This folder contains the PostgreSQL database schema and integration tests for the RoadWatch project.
 
 ## Files
 
 - `schema.sql` - Creates the database tables for new installations.
-- `migration_pa5.sql` - Updates an existing PA4 database to the PA5 schema.
-- `test_database.py` - Contains four integration tests for database functionality.
+- `test_database.py` - Contains nine integration tests for database functionality.
 
 ## Database Tables
 
@@ -19,7 +17,7 @@ Stores information about uploaded roadway recordings.
 - `video_path` - Path to the uploaded video file.
 - `gps_path` - Path to the GPS file.
 - `uploaded_at` - Time the recording was added.
-- `status` - Processing status: pending, processing, completed, or failed.
+- `status` - Processing status: pending, processing, completed, or failed. Defaults to pending.
 
 ### detections
 
@@ -33,7 +31,11 @@ Stores potholes identified from recordings.
 - `video_timestamp` - Detection time in seconds from the start of the video.
 - `image_path` - Path to a representative pothole image.
 - `model_version` - Version of the detection model.
-- `gps_accuracy` - GPS accuracy value, when available.
+- `gps_accuracy` - GPS accuracy in meters, when available.
+- `review_status` - Verification status: pending, verified, or rejected. Defaults to pending.
+- `repair_status` - Repair status: open, in_progress, or closed. Defaults to open.
+- `notes` - Optional notes about the detection.
+- `address` - Optional street address associated with the detection.
 
 Each recording can have multiple detections. Video files, GPS files, and images are stored outside PostgreSQL, with their paths saved in the database.
 
@@ -49,13 +51,22 @@ docker compose up -d database
 
 For a new database, Docker automatically runs `schema.sql` during initialization.
 
-For an existing PA4 database, apply the migration:
+For an existing PA5 database, add the new review status, repair status, notes, and address columns:
 
 ```powershell
-Get-Content .\database\migration_pa5.sql -Raw | docker compose exec -T database psql -U roadwatch -d roadwatch -v ON_ERROR_STOP=1
+docker compose exec -T database psql -U roadwatch -d roadwatch -v ON_ERROR_STOP=1 -c "ALTER TABLE detections ADD COLUMN IF NOT EXISTS review_status TEXT NOT NULL DEFAULT 'pending' CHECK (review_status IN ('pending', 'verified', 'rejected')), ADD COLUMN IF NOT EXISTS repair_status TEXT NOT NULL DEFAULT 'open' CHECK (repair_status IN ('open', 'in_progress', 'closed')), ADD COLUMN IF NOT EXISTS notes TEXT, ADD COLUMN IF NOT EXISTS address TEXT;"
 ```
 
-The migration preserves existing detection records and can be rerun without duplicating the new columns or constraints.
+This command preserves existing records and is not needed for new databases.
+
+If existing data is not needed, the database can also be initialized from scratch:
+
+```powershell
+docker compose down -v
+docker compose up -d database
+```
+
+Warning: This removes the Docker Compose volumes and their stored data.
 
 ## Running Tests
 
@@ -65,18 +76,28 @@ With PostgreSQL running, execute:
 python -m unittest discover -s database -p "test_database.py" -v
 ```
 
-The four integration tests verify:
+The nine integration tests verify:
 
-1. Inserting and retrieving a detection.
+1. Inserting a detection and returning its stored values.
 2. Connecting a detection to an existing recording.
-3. Rejecting a detection with an invalid recording ID.
-4. Rejecting invalid detection values.
+3. Default recording status and upload timestamp.
+4. Default detection statuses, notes, and address.
+5. Updating detection statuses, notes, and address.
+6. Rejecting a detection with an invalid recording ID.
+7. Rejecting invalid detection values.
+8. Rejecting invalid recording statuses.
+9. Rejecting missing latitude or longitude values.
 
-All four tests passed during PA5 database testing.
+The tests interact directly with PostgreSQL and use transactions to prevent test records from remaining in the database.
+
+All nine integration tests passed during PA5 database testing.
 
 ## Notes
 
 - The database runs through Docker Compose.
 - PostgreSQL uses port 5433 on the host and port 5432 inside Docker.
-- Existing PA4 detections remain supported because `recording_id` is optional.
-- The backend and processing components will need to use the new fields as PA5 functionality is implemented.
+- Database records persist through a Docker volume.
+- Latitude and longitude are required for every detection.
+- The review status tracks pothole verification, while the repair status tracks repair progress.
+- The recording status tracks video processing progress.
+- The backend and frontend components handle retrieving and updating detection information.
