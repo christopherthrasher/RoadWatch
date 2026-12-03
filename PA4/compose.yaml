@@ -45,6 +45,12 @@ services:
       - proxy-net
   processing:
     build: ./processing
+    environment:
+      PGHOST: database
+      PGUSER: roadwatch
+      PGPASSWORD: roadwatch_dev
+      PGDATABASE: roadwatch
+      ROTATE_VIDEO: "0"
     volumes:
       - recording_files:/data/recordings
     networks:

@@ -1,3 +1,7 @@
+import re
+from datetime import datetime
+from fastapi.responses import FileResponse
+from psycopg.errors import ForeignKeyViolation
 import os
 from pathlib import Path
 from shutil import rmtree
@@ -17,38 +21,63 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/detections")
-def get_detections():
-    with get_connection() as conn:
-        detections = conn.execute(
-            """
-            SELECT id, latitude, longitude, confidence, timestamp
-            FROM detections
-            ORDER BY id DESC
-            """
-        ).fetchall()
+def public_detection(row):
+    image = row.pop("image_path", None)
+    row["image_url"] = f"/detections/{row['id']}/image" if image else None
+    return row
 
-    return detections
+
+@app.get("/detections")
+def get_detections(recording_id: str | None = None):
+    query = "SELECT * FROM detections"
+    params = ()
+    if recording_id is not None:
+        query += " WHERE recording_id = %s"
+        params = (recording_id,)
+    with get_connection() as conn:
+        rows = conn.execute(query + " ORDER BY id DESC", params).fetchall()
+    return [public_detection(row) for row in rows]
+
+
+def find_detection(detection_id: int):
+    with get_connection() as conn:
+        row = conn.execute("SELECT * FROM detections WHERE id=%s", (detection_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Detection not found.")
+    return row
+
+
+@app.get("/detections/{detection_id}")
+def get_detection(detection_id: int):
+    return public_detection(find_detection(detection_id))
+
+
+@app.get("/detections/{detection_id}/image")
+def get_image(detection_id: int):
+    row = find_detection(detection_id)
+    root = Path(os.getenv("RECORDINGS_DIR", "./recordings")).resolve()
+    path = Path(row.get("image_path") or "").resolve()
+    if (not path.is_relative_to(root) or path.parent != root / str(row.get("recording_id")) / "images"
+            or path.suffix.lower() != ".jpg" or not path.is_file()):
+        raise HTTPException(404, "Image not found.")
+    return FileResponse(path, media_type="image/jpeg")
+
 
 @app.post("/detections", status_code=201)
 def create_detection(detection: DetectionCreate):
-    with get_connection() as conn:
-        saved_detection = conn.execute(
-            """
-            INSERT INTO detections
-                (latitude, longitude, confidence, timestamp)
-            VALUES (%s, %s, %s, %s)
-            RETURNING id, latitude, longitude, confidence, timestamp
-            """,
-            (
-                detection.latitude,
-                detection.longitude,
-                detection.confidence,
-                detection.timestamp,
-            ),
-        ).fetchone()
+    try:
+        with get_connection() as conn:
+            row = conn.execute("""
+                INSERT INTO detections (latitude, longitude, confidence, timestamp,
+                    recording_id, video_timestamp, gps_accuracy, model_version, image_path)
+                VALUES (%(latitude)s, %(longitude)s, %(confidence)s, %(timestamp)s,
+                    %(recording_id)s, %(video_timestamp)s, %(gps_accuracy)s,
+                    %(model_version)s, %(image_path)s) RETURNING *
+            """, detection.model_dump()).fetchone()
+    except ForeignKeyViolation as exc:
+        raise HTTPException(422, "Unknown recording ID.") from exc
+    return public_detection(row)
 
-    return saved_detection
 
 @app.post("/recordings", status_code=202)
 def upload_recording(video: UploadFile = File(), gps_csv: UploadFile = File()):
@@ -56,11 +85,20 @@ def upload_recording(video: UploadFile = File(), gps_csv: UploadFile = File()):
         if Path(upload.filename or "").suffix.lower() != extension or not upload.size:
             raise HTTPException(422, f"Upload a nonempty {extension} file.")
 
+    stamp = Path(video.filename).stem.removeprefix("video_")
+    if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_\d{1,6}", stamp)
+            or Path(gps_csv.filename).stem.removeprefix("gps_") != stamp):
+        raise HTTPException(422, "Use matching RouteKeep video and GPS timestamps.")
+    try:
+        datetime.strptime(stamp, "%Y-%m-%d_%H-%M-%S_%f")
+    except ValueError as exc:
+        raise HTTPException(422, "Invalid recording date.") from exc
+
     recording_id = uuid4().hex
     storage_root = Path(os.environ.get("RECORDINGS_DIR", "./recordings")).resolve()
     recording_dir = storage_root / recording_id
-    video_path = recording_dir / "video.mp4"
-    gps_path = recording_dir / "gps.csv"
+    video_path = recording_dir / f"video_{stamp}.mp4"
+    gps_path = recording_dir / f"gps_{stamp}.csv"
     recording_dir.mkdir(parents=True)
     try:
         for upload, destination in ((video, video_path), (gps_csv, gps_path)):

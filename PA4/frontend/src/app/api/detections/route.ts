@@ -1,4 +1,4 @@
-const backendUrl = (process.env.BACKEND_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
+import { backendUrl } from "@/lib/backend";
 
 function forwardResponse(response: Response) {
   return new Response(response.body, {
@@ -16,9 +16,12 @@ function backendUnavailable() {
   );
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const response = await fetch(`${backendUrl}/detections`, {
+    const url = new URL(backendUrl + "/detections");
+    const recording = new URL(request.url).searchParams.get("recording_id");
+    if (recording) url.searchParams.set("recording_id", recording);
+    const response = await fetch(url, {
       cache: "no-store",
     });
     return forwardResponse(response);
