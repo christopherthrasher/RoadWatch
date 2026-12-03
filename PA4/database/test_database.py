@@ -27,20 +27,15 @@ class TestDatabase(unittest.TestCase):
             (latitude, longitude, confidence, timestamp,
              video_timestamp, image_path, model_version, gps_accuracy)
         VALUES
-            (39.5296, -119.8138, 0.92, '2026-11-04 14:30:00',
-             5.0, 'images/test.jpg', 'v2', 2.0)
-        RETURNING latitude, longitude, confidence, timestamp,
-                  video_timestamp, image_path, model_version, gps_accuracy;
+            (39.5296, -119.8138, 0.92, '2026-11-04 14:30:00', 5.0, 'images/test.jpg', 'v2', 2.0)
+        RETURNING latitude, longitude, confidence, timestamp, video_timestamp, image_path, model_version, gps_accuracy;
 
         ROLLBACK;
         """
 
         result = self.run_sql(sql)
 
-        self.assertIn(
-            "39.5296|-119.8138|0.92|2026-11-04 14:30:00|5|images/test.jpg|v2|2",
-            result
-        )
+        self.assertIn("39.5296|-119.8138|0.92|2026-11-04 14:30:00|5|images/test.jpg|v2|2", result)
 
     # Verify that a detection can reference an existing recording
     def test_recording_and_detection_relationship(self):
@@ -88,8 +83,7 @@ class TestDatabase(unittest.TestCase):
 
         INSERT INTO detections (latitude, longitude)
         VALUES (39.5296, -119.8138)
-        RETURNING review_status, repair_status,
-                  notes IS NULL, address IS NULL;
+        RETURNING review_status, repair_status, notes IS NULL, address IS NULL;
 
         ROLLBACK;
         """
@@ -122,10 +116,7 @@ class TestDatabase(unittest.TestCase):
 
         result = self.run_sql(sql)
 
-        self.assertIn(
-            "verified|in_progress|Needs repair|Test Street, Reno, NV",
-            result
-        )
+        self.assertIn("verified|in_progress|Needs repair|Test Street, Reno, NV", result)
 
     # Verify that detections cannot reference nonexistent recordings
     def test_invalid_recording_id(self):
