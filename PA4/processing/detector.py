@@ -9,14 +9,14 @@ class PotholeDetector:
         self.model = YOLO(str(weights_path))
         self.conf_thres = conf_thres
 
-    def detect_video(self, video_path: str | Path, sample_fps: float=3.0, rotate_video: bool=False) -> list[dict]:
+    def detect_video(self, video_path: str | Path, sample_fps: float | None = None, rotate_video: bool=False) -> list[dict]:
         # Run YOLO on a RouteKeep Cam .mp4 and return detections with exact video timestamps
         cap = cv2.VideoCapture(str(video_path))
         if not cap.isOpened():
             raise FileNotFoundError(f"Error, could not open video: {video_path}")
 
         video_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-        frame_interval = max(1, int(round(video_fps / sample_fps)))
+        frame_interval = 1 if sample_fps is None else max(1, round(video_fps / sample_fps))
 
         detections = []
         frame_index = 0
@@ -32,16 +32,17 @@ class PotholeDetector:
                     if rotate_video:
                         frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
 
-                    timestamp_sec = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
-                    results = self.model.predict(frame, conf=self.conf_thres, verbose=False)
-
-                    for box in results[0].boxes:
+                    result = self.model.predict(
+                        source=frame, conf=self.conf_thres, imgsz=800, verbose=False,
+                    )[0]
+                    if result.boxes is not None and len(result.boxes):
+                        best_box = result.boxes[int(result.boxes.conf.argmax().item())]
                         detections.append({
-                            "timestamp_sec": round(timestamp_sec, 3),
+                            "timestamp_sec": frame_index / video_fps,
                             "frame_index": frame_index,
-                            "confidence": round(float(box.conf), 4),
-                            "bbox": [round(coord, 2) for coord in box.xyxy[0].tolist()],
-                            "frame": frame.copy(),
+                            "confidence": float(best_box.conf.item()),
+                            "bbox": best_box.xyxy[0].tolist(),
+                            "frame": result.plot(),
                         })
 
                 frame_index += 1
