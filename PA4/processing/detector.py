@@ -10,7 +10,7 @@ class PotholeDetector:
         self.conf_thres = conf_thres
 
     def detect_video(self, video_path: str | Path, sample_fps: float | None = None, rotate_video: bool=False) -> list[dict]:
-        # Run YOLO on a RouteKeep Cam .mp4 and return detections with exact video timestamps
+        # Run YOLO on a RouteKeep Cam MP4 or MOV video and return detections with video timestamps
         cap = cv2.VideoCapture(str(video_path))
         if not cap.isOpened():
             raise FileNotFoundError(f"Error, could not open video: {video_path}")
