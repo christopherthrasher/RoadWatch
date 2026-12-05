@@ -50,7 +50,7 @@ services:
       PGUSER: roadwatch
       PGPASSWORD: roadwatch_dev
       PGDATABASE: roadwatch
-      ROTATE_VIDEO: "0"
+      ROTATE_VIDEO: "1"
     volumes:
       - recording_files:/data/recordings
     networks:
