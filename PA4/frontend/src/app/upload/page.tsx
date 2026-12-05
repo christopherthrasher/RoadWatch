@@ -69,12 +69,12 @@ export default function Upload() {
   return (
     <section className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-16">
       <h1 className="text-3xl font-bold">Upload a drive</h1>
-      <p className="mt-2 text-main-other-text">Choose the MP4 and GPS CSV from the same RouteKeep Cam recording. Keep their original filenames.</p>
+      <p className="mt-2 text-main-other-text">Choose the MP4 or MOV video and GPS CSV from the same RouteKeep Cam recording. Keep their original filenames.</p>
       <form onSubmit={submit} className="mt-6 space-y-6 rounded-xl border border-main-border bg-main-surface p-6">
         {["video", "gps_csv"].map(name => (
           <label key={name} className="block text-sm font-semibold">
-            {name === "video" ? "Road video (.mp4)" : "GPS data (.csv)"}
-            <input required disabled={busy} type="file" name={name} accept={name === "video" ? ".mp4" : ".csv"}
+            {name === "video" ? "Road video (.mp4 or .mov)" : "GPS data (.csv)"}
+            <input required disabled={busy} type="file" name={name} accept={name === "video" ? ".mp4,.mov" : ".csv"}
               className="mt-2 block w-full rounded-lg border border-main-border p-3 font-normal file:mr-3 file:cursor-pointer file:rounded-md file:bg-main-bg-secondary file:px-3 file:py-2 file:font-semibold" />
           </label>
         ))}
