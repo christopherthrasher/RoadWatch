@@ -81,9 +81,13 @@ def create_detection(detection: DetectionCreate):
 
 @app.post("/recordings", status_code=202)
 def upload_recording(video: UploadFile = File(), gps_csv: UploadFile = File()):
-    for upload, extension in ((video, ".mp4"), (gps_csv, ".csv")):
-        if Path(upload.filename or "").suffix.lower() != extension or not upload.size:
-            raise HTTPException(422, f"Upload a nonempty {extension} file.")
+    video_extension = Path(video.filename or "").suffix.lower()
+
+    if video_extension not in (".mp4", ".mov") or not video.size:
+        raise HTTPException(422, "Upload a nonempty .mp4 or .mov file.")
+
+    if Path(gps_csv.filename or "").suffix.lower() != ".csv" or not gps_csv.size:
+        raise HTTPException(422, "Upload a nonempty .csv file.")
 
     stamp = Path(video.filename).stem.removeprefix("video_")
     if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_\d{1,6}", stamp)
@@ -97,7 +101,7 @@ def upload_recording(video: UploadFile = File(), gps_csv: UploadFile = File()):
     recording_id = uuid4().hex
     storage_root = Path(os.environ.get("RECORDINGS_DIR", "./recordings")).resolve()
     recording_dir = storage_root / recording_id
-    video_path = recording_dir / f"video_{stamp}.mp4"
+    video_path = recording_dir / f"video_{stamp}{video_extension}"
     gps_path = recording_dir / f"gps_{stamp}.csv"
     recording_dir.mkdir(parents=True)
     try:
