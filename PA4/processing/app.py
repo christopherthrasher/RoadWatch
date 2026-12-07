@@ -11,8 +11,8 @@ from post_processing import PostProcessor
 def process(job, detector):
     video = Path(job["video_path"])
     gps = GPSSync(job["gps_path"], video)
-    processor = PostProcessor(gps, video.parent / "images", "RoadWatch-best-dd3fde3")
-    raw = detector.detect_video(video, sample_fps=5, rotate_video=os.getenv("ROTATE_VIDEO") == "1")
+    processor = PostProcessor(gps, video.parent / "images", "RoadWatch-yolo26s-v3")
+    raw = detector.detect_video(video, sample_fps=3, rotate_video=os.getenv("ROTATE_VIDEO") == "1")
     results = processor.process_detections(raw, recording_id=job["id"])
     logging.info("%s: %d raw boxes, %d GPS-matched unique results",
                  job["id"], len(raw), len(results))
@@ -57,7 +57,7 @@ def main():
     from detector import PotholeDetector
 
     logging.basicConfig(level=logging.INFO)
-    detector = PotholeDetector(conf_thres=0.50)
+    detector = PotholeDetector(conf_thres=0.30)
     while True:
         try:
             with psycopg.connect(autocommit=True, row_factory=dict_row) as conn:
