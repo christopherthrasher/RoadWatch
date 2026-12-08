@@ -33,7 +33,7 @@ class PotholeDetector:
                         frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
 
                     result = self.model.predict(
-                        source=frame, conf=self.conf_thres, imgsz=800, verbose=False,
+                        source=frame, conf=self.conf_thres, imgsz=800, classes=0, verbose=False,
                     )[0]
                     if result.boxes is not None and len(result.boxes):
                         best_box = result.boxes[int(result.boxes.conf.argmax().item())]
