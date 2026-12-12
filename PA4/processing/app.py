@@ -1,53 +1,74 @@
-import requests # To send HTTP requests to the backend
-import time # To pause the script if the backend isn't ready
-import json # To format our dictionary nicely
-from datetime import datetime # To automatically generate the current time
+"""Process one shared-volume recording at a time, with atomic result publication."""
+import logging
+import os
+import time
+from pathlib import Path
 
-# The URL where we are sending the data.
-# 'backend' must match the service name in compose.yaml
-# '8000' must match the port that Vic will set up for his FastAPI server
-# '/detections' is the specific route that Vic is building to receive POST requests
-API_URL = "http://backend:8000/detections"
+from gps_sync import GPSSync
+from post_processing import PostProcessor
 
-# Wrap the data generation in a function to test it.
 
-# Fake pothole record matching the PostgreSQL database schema
-def generate_mock_data():
-    return {
-        "latitude": 39.5296,
-        "longitude": -119.8138,
-        "confidence": 0.92,
-        # Grabs the exact current timeand formats it for the database
-        "timestamp": datetime.now().isoformat()
-    }
+def process(job, detector):
+    video = Path(job["video_path"])
+    gps = GPSSync(job["gps_path"], video)
+    processor = PostProcessor(gps, video.parent / "images", "RoadWatch-best-dd3fde3")
+    raw = detector.detect_video(video, sample_fps=5, rotate_video=os.getenv("ROTATE_VIDEO") == "1")
+    results = processor.process_detections(raw, recording_id=job["id"])
+    logging.info("%s: %d raw boxes, %d GPS-matched unique results",
+                 job["id"], len(raw), len(results))
+    return results
 
-if __name__ == "__main__":
-    fake_detection = generate_mock_data()
 
-    # Introductory messages to the Docker terminal logs
-    print("Processing contatiner started.")
-    print(f"Generated dummy data: {json.dumps(fake_detection)}")
-    print("Waiting for the backend to come online....")
+def run_one(conn, detector):
+    # The session lock in main permits recovery of interrupted jobs on restart.
+    job = conn.execute("""
+        UPDATE recordings SET status = 'processing'
+        WHERE id = (
+            SELECT id FROM recordings WHERE status IN ('pending', 'processing')
+              AND video_path LIKE '%/video!_%' ESCAPE '!'
+            ORDER BY uploaded_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
+        ) RETURNING id, video_path, gps_path
+    """).fetchone()
+    if job is None:
+        return False
+    logging.info("Processing %s", job["id"])
+    try:
+        results = process(job, detector)
+        with conn.transaction():
+            for row in results:
+                conn.execute("""
+                    INSERT INTO detections (recording_id, latitude, longitude, confidence,
+                        timestamp, video_timestamp, image_path, model_version, gps_accuracy)
+                    VALUES (%(recording_id)s, %(latitude)s, %(longitude)s, %(confidence)s,
+                        %(timestamp)s, %(video_timestamp)s, %(image_path)s,
+                        %(model_version)s, %(gps_accuracy)s)
+                """, row)
+            conn.execute("UPDATE recordings SET status='completed' WHERE id=%s", (job["id"],))
+    except Exception:
+        logging.exception("Processing failed for %s", job["id"])
+        conn.execute("UPDATE recordings SET status='failed' WHERE id=%s AND status='processing'",
+                     (job["id"],))
+    return True
 
-    # An infinite loop that keeps trying to send the data until it succeeds
-    # preventing the container from crashing if it boots faster than the backend.
+
+def main():
+    import psycopg
+    from psycopg.rows import dict_row
+    from detector import PotholeDetector
+
+    logging.basicConfig(level=logging.INFO)
+    detector = PotholeDetector(conf_thres=0.50)
     while True:
         try:
-            # Attempt to send the fake_detection dictionary as a JSON payload via POST request
-            response = requests.post(API_URL, json=fake_detection)
+            with psycopg.connect(autocommit=True, row_factory=dict_row) as conn:
+                conn.execute("SELECT pg_advisory_lock(425901)")
+                while True:
+                    if not run_one(conn, detector):
+                        time.sleep(3)
+        except psycopg.OperationalError:
+            logging.exception("Database unavailable, retrying")
+            time.sleep(5)
 
-            # HTTP Status 200 (OK) or 201 (Created) means the backend successfully accepted and saved the data
-            if response.status_code in [200, 201]:
-                print("Success! Backend received the detection.")
-                print("Backend Response:", response.json())
-                break # Exit the infinite loop since job is done
 
-            # If the backend is running but rejects the data (e.g., wrong format)
-            else:
-                print(f"Backend is up but returned an error: {response.status_code}. Retrying in 10 seconds...")
-                time.sleep(10) # Pause the script for 10 seconds before looping through again
-
-        # This specific connection error triggers if the backend container hasn't fully started yet
-        except requests.exceptions.ConnectionError:
-            print("Backend not reachable yet. Retrying in 10 seconds...")
-            time.sleep(10)
+if __name__ == "__main__":
+    main()

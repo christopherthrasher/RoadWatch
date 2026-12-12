@@ -1,15 +1,8 @@
-# python version which will be used
-FROM python:3.11.1-slim
-
-# setting up the working directory in the container
+FROM python:3.11-slim
 WORKDIR /app
-
-# copy the requirements file and install dependencies (will be updated)
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1 && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
-RUN pip3 install --no-cache-dir -r requirements.txt
-
-# copy python script in the container
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-
-# run the python script when the container starts
-CMD [ "python", "app.py" ]
+CMD ["python", "-u", "app.py"]

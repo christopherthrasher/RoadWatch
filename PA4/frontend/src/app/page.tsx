@@ -1,17 +1,6 @@
-import { Container } from "@/components/Container";
-import { GetDataTemp } from "@/components/GetDataTemp";
-import Image from "next/image";
+import { Suspense } from "react";
+import { MapDashboard } from "@/components/dashboard/MapDashboard";
 
 export default function Home() {
-
-  return (
-    <Container>
-      <div className="flex-col">
-        <p>home page with a button that gets pothole data and displays it RAW</p>
-        
-        <GetDataTemp />
-
-      </div>
-    </Container>
-  );
+  return <Suspense fallback={<p>Loading map…</p>}><MapDashboard /></Suspense>;
 }

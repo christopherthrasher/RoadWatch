@@ -1,23 +1,31 @@
 import unittest
-from app import generate_mock_data
+from contextlib import nullcontext
+from unittest.mock import MagicMock, patch
 
-class TestProcessingComponent(unittest.TestCase):
-    def test_mock_data_structure(self):
-        """Test the mock data that contains the correct keys and data types."""
-        # Call the function
-        data = generate_mock_data()
+from app import run_one
 
-        # Verify the dictionary has the exact same keys the backend expects
-        self.assertIn("latitude", data)
-        self.assertIn("longitude", data)
-        self.assertIn("confidence", data)
-        self.assertIn("timestamp", data)
 
-        #Verify the data types are correct for the database
-        self.assertIsInstance(data["latitude"], float)
-        self.assertIsInstance(data["longitude"], float)
-        self.assertIsInstance(data["confidence"], float)
-        self.assertIsInstance(data["timestamp"], str)
+class TestProcessing(unittest.TestCase):
+    def setUp(self):
+        self.conn = MagicMock()
+        self.conn.transaction.return_value = nullcontext()
+        self.conn.execute.return_value.fetchone.return_value = {"id": "demo"}
 
-if __name__ == "__main__":
-    unittest.main()
+    @patch("app.process", return_value=[])
+    def test_empty_run_completes(self, process):
+        self.assertTrue(run_one(self.conn, None))
+        self.assertIn("completed", self.conn.execute.call_args.args[0])
+
+    @patch("app.process", return_value=[{"recording_id": "demo"}])
+    def test_insert_before_completion(self, process):
+        run_one(self.conn, None)
+        calls = self.conn.execute.call_args_list
+        self.assertIn("INSERT INTO detections", calls[1].args[0])
+        self.assertEqual(calls[1].args[1]["recording_id"], "demo")
+        self.assertIn("completed", calls[2].args[0])
+
+    @patch("app.process", side_effect=ValueError("bad GPS"))
+    def test_failure(self, process):
+        with self.assertLogs(level="ERROR"):
+            run_one(self.conn, None)
+        self.assertIn("failed", self.conn.execute.call_args.args[0])

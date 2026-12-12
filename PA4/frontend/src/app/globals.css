@@ -2,35 +2,70 @@
 
 /* oklch preferred over rgb or rgba */
 
+/* Lets `dark:` utilities follow a `.dark` class on <html> (e.g. next-themes) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --color-main-bg: oklch(0.9855 0.0082 157.09); /* #F6FCF8 */
-  --color-main-bg-secondary: oklch(0.9670 0.0132 159.92); /* #EDF7F1 */
-  --color-main-surface: oklch(1 0 0); /* #FFFFFF */
-  --color-main-primary: oklch(0.5843 0.1054 164.34); /* # */
-  --color-main-secondary: oklch(0.7051 0.1338 159.54); /* # */
-  --color-main-accent: oklch(0.8676 0.0932 161.27); /* # */
-  --color-main-success: oklch(0.7946 0.1448 165.75); /* # */
-  --color-main-text: oklch(0.2400 0.0316 163.36); /* # */
-  --color-main-other-text: oklch(0.5436 0.0328 162.38); /* #5F766A */
+  /* ---- Surfaces ---- */
+  --color-main-bg: oklch(0.9725 0.0045 258.32);           /* #F4F6F9 page background */
+  --color-main-bg-secondary: oklch(0.9498 0.0086 247.92); /* #EAEFF4 subtle panels, hover rows */
+  --color-main-surface: oklch(1 0 0);                     /* #FFFFFF cards, map panel */
+  --color-main-border: oklch(0.9288 0.0126 255.51);       /* #E2E8F0 card borders, dividers */
+
+  /* ---- Sidebar (dark navy nav) ---- */
+  --color-main-sidebar: oklch(0.2691 0.0588 253.15);        /* #0F2742 */
+  --color-main-sidebar-active: oklch(0.3443 0.0690 254.34); /* #1E3A5C active / hover item */
+  --color-main-sidebar-text: oklch(0.8620 0.0234 252.19);   /* #C7D3E1 */
+
+  /* ---- Brand ---- */
+  --color-main-primary: oklch(0.5726 0.0964 189.33);   /* #0F8A84 teal: buttons, links, focus */
+  --color-main-secondary: oklch(0.4898 0.0822 189.24); /* #0B6F6A teal hover / pressed */
+  --color-main-accent: oklch(0.9517 0.0171 187.89);    /* #E3F3F1 teal tint: selected, chips */
+  --color-main-on-primary: oklch(1 0 0);               /* #FFFFFF text on primary */
+
+  /* ---- Detection status ---- */
+  --color-main-success: oklch(0.5963 0.1044 182.21);     /* #0E9384 Verified marker / dot */
+  --color-main-warning: oklch(0.7334 0.1581 68.63);      /* #E8930C Pending marker / dot */
+  --color-main-warning-soft: oklch(0.9476 0.0504 85.71); /* #FDECC8 Pending badge background */
+  --color-main-warning-text: oklch(0.4793 0.1109 58.93); /* #8A4B06 Pending badge text */
+  --color-main-danger: oklch(0.5771 0.2152 27.33);       /* #DC2626 errors, rejected */
+  --color-main-danger-soft: oklch(0.9348 0.0298 17.70);  /* #FDE2E2 error background */
+
+  /* ---- Text ---- */
+  --color-main-text: oklch(0.2829 0.0688 258.85);       /* #13294B headings, body */
+  --color-main-other-text: oklch(0.5544 0.0407 257.42); /* #64748B labels, captions */
 }
 
 .dark {
-  --color-main-bg: oklch(0.1712 0.0256 156.54);
-  --color-main-bg-secondary: oklch(0.2989 0.0595 153.40);
-  --color-main-surface: oklch(0.2046 0 0);
-  --color-main-primary: oklch(0.4144 0.0879 153.28);
-  --color-main-secondary: oklch(0.5221 0.1149 152.73);
-  --color-main-accent: oklch(0.6245 0.1404 152.41);
-  --color-main-success: oklch(0.7229 0.1647 152.19);
-  --color-main-text: oklch(0.9702 0.0173 159.12);
-  --color-main-other-text: oklch(0.8717 0.0093 258.34);
-}
+  --color-main-bg: oklch(0.2149 0.0413 254.02);           /* #0B1A2C */
+  --color-main-bg-secondary: oklch(0.2637 0.0469 252.16); /* #13263B */
+  --color-main-surface: oklch(0.3168 0.0604 254.14);      /* #1B3350 */
+  --color-main-border: oklch(0.3832 0.0612 252.05);       /* #2A4563 */
 
+  --color-main-sidebar: oklch(0.2149 0.0413 254.02);        /* #0B1A2C */
+  --color-main-sidebar-active: oklch(0.3168 0.0604 254.14); /* #1B3350 */
+  --color-main-sidebar-text: oklch(0.8620 0.0234 252.19);   /* #C7D3E1 */
+
+  --color-main-primary: oklch(0.6955 0.1117 188.15);   /* #2BB3AA */
+  --color-main-secondary: oklch(0.7870 0.1031 188.19); /* #5FCFC6 */
+  --color-main-accent: oklch(0.3233 0.0452 190.67);    /* #123B39 */
+  --color-main-on-primary: oklch(0.2149 0.0413 254.02); /* #0B1A2C */
+
+  --color-main-success: oklch(0.6994 0.1158 187.61);     /* #22B5AB */
+  --color-main-warning: oklch(0.8139 0.1413 76.98);      /* #F5B54A */
+  --color-main-warning-soft: oklch(0.3057 0.0533 80.65); /* #3D2C0B */
+  --color-main-warning-text: oklch(0.8139 0.1413 76.98); /* #F5B54A */
+  --color-main-danger: oklch(0.7106 0.1661 22.22);       /* #F87171 */
+  --color-main-danger-soft: oklch(0.2832 0.0808 23.83);  /* #4A1515 */
+
+  --color-main-text: oklch(0.9431 0.0132 251.56);       /* #E6EDF5 */
+  --color-main-other-text: oklch(0.7107 0.0351 256.79); /* #94A3B8 */
+}
 
 @layer base {
   html,
   body {
     font-family: Arial, Helvetica, sans-serif;
-    @apply bg-main-bg;
+    @apply bg-main-bg text-main-text;
   }
 }
